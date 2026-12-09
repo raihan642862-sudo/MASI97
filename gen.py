@@ -23,9 +23,7 @@ GETLOGIN_HOST = "client.ind.freefiremobile.com"
 UaUnity = f"UnityPlayer/{uVer} (UnityWebRequest/1.0, libcurl/8.5.0-DEV)"
 Hkey = CLIENT_SECRET
 Akey = Hkey.encode()
-Threads = 1          # ek-ek karke account banao (parallel = Garena/DataDome block)
-GAP_SECONDS = 4.0    # har account ke beech gap
-MAX_CONSEC_FAILS = 6
+Threads = 5
 
 AES_KEY = b'Yg&tc%DEuh6%Zc^8'
 AES_IV  = b'6oyZDr22E3ychjM%'
@@ -213,12 +211,11 @@ def SanitizeHost(Host):
 #  Format: "SENKU" + random 3-7 chars (letters + digits, mixed case)
 #  Free Fire nickname limit is 12 chars → max 5+7 = 12 ✅
 # ═══════════════════════════════════════════════════════════════════
-def Name(prefix="SENKU"):
+def Name():
     pool = string.ascii_letters + string.digits  # a-zA-Z0-9
-    prefix = str(prefix or "SENKU")[:9]
-    suffix_len = min(random.randint(3, 7), max(12 - len(prefix), 1))
+    suffix_len = random.randint(3, 7)
     suffix = ''.join(random.choices(pool, k=suffix_len))
-    return f"{prefix}{suffix}"
+    return f"SENKU{suffix}"
 
 
 def GenPwd():
@@ -227,81 +224,6 @@ def GenPwd():
 
 def GenSig(payload):
     return hmac.new(Akey, payload.encode(), hashlib.sha256).hexdigest()
-
-
-DD_CACHE = {"cookie": None, "ts": 0.0}
-
-
-def _fresh_datadome(force=False):
-    """Garena se fresh DataDome cookie lo. Static cookie expire / IP-bound hoti hai."""
-    now = time.time()
-    if not force and DD_CACHE["cookie"] and now - DD_CACHE["ts"] < 300:
-        return DD_CACHE["cookie"]
-    try:
-        r = requests.post(
-            "https://datadome.garena.com/js/",
-            data={
-                "jsType": "le",
-                "eventCounters": '{"mousemove":1,"click":1,"keydown":11}',
-                "ddk": "AE3F04AD3F0D3A462481A337485081",
-                "Referer": "https://sso.garena.com/universal/register?locale=en-SG",
-                "request": "/universal/register?locale=en-SG",
-                "responsePage": "origin",
-                "ddv": "5.7.0",
-            },
-            headers={
-                "User-Agent": random.choice(UserAgents),
-                "Content-Type": "application/x-www-form-urlencoded",
-                "Origin": "https://sso.garena.com",
-                "Referer": "https://sso.garena.com/",
-                "Accept": "application/json, text/plain, */*",
-            },
-            timeout=15, verify=False,
-        )
-        j = r.json()
-        if j.get("status") == 200 and j.get("cookie"):
-            for part in j["cookie"].split(";"):
-                part = part.strip()
-                if part.startswith("datadome=") and len(part) > len("datadome="):
-                    DD_CACHE["cookie"] = part
-                    DD_CACHE["ts"] = now
-                    return part
-    except Exception:
-        pass
-    return SharedCookie
-
-
-def _safe_json(r, step):
-    """JSON parse se pehle check: HTML / empty / captcha ho to saaf error do."""
-    body = r.text or ""
-    try:
-        return r.json()
-    except Exception:
-        ct = r.headers.get("content-type", "no-content-type")
-        hint = ""
-        low = body.lower()
-        if "datadome" in low or "captcha" in low or "geo.captcha" in low:
-            hint = " [DataDome challenge - server IP block]"
-        elif not body.strip():
-            hint = " [empty body - IP/rate limit]"
-        snippet = body[:160].replace("\n", " ")
-        raise RuntimeError(
-            f"{step}: non-JSON response HTTP {r.status_code} ({ct}){hint} body={snippet!r}"
-        )
-
-
-def _post_json(url, headers, data, step, tries=3):
-    last = None
-    for i in range(1, tries + 1):
-        try:
-            r = requests.post(url, headers=headers, data=data, verify=False, timeout=25)
-            return _safe_json(r, step)
-        except Exception as e:
-            last = e
-            if "Cookie" in headers:
-                headers["Cookie"] = _fresh_datadome(force=True)
-            time.sleep(2.5 * i)
-    raise RuntimeError(str(last))
 
 
 def Reg(AppVer):
@@ -314,14 +236,15 @@ def Reg(AppVer):
     Hdr = {
         "User-Agent": UaStr,
         "Authorization": f"Signature {Sig}",
-        "Cookie": _fresh_datadome(),
+        "Cookie": SharedCookie,
         "Accept": "application/json",
         "Content-Type": "application/json; charset=utf-8",
         "Host": "100067.connect.garena.com",
         "Connection": "Keep-Alive",
         "Accept-Encoding": "gzip",
     }
-    j = _post_json(Url, Hdr, Text, "guest:register")
+    r = requests.post(Url, headers=Hdr, data=Text, verify=False, timeout=25)
+    j = r.json()
     if "data" in j and "uid" in j["data"]:
         return j["data"]["uid"], Pwd, Sig
     raise Exception(f"Reg failed: {j}")
@@ -337,7 +260,6 @@ def Accs(Uid, Pwd, AppVer):
         "Host": "100067.connect.garena.com",
         "Connection": "Keep-Alive",
         "Accept-Encoding": "gzip",
-        "Cookie": _fresh_datadome(),
     }
     Prm = {
         "client_id": 100067,
@@ -349,7 +271,8 @@ def Accs(Uid, Pwd, AppVer):
         "uid": Uid
     }
     payload = json.dumps(Prm, separators=(',', ':'))
-    j = _post_json(Url, Hdr, payload, "token:grant")
+    r = requests.post(Url, headers=Hdr, data=payload, verify=False, timeout=25)
+    j = r.json()
     if "data" in j and "access_token" in j["data"]:
         return j["data"]["access_token"], j["data"]["open_id"]
     raise Exception(f"Cannot Get Access Token And Open Id {j}")
@@ -425,10 +348,9 @@ def oauth(uid, password):
     return oid, at
 
 
-def _build_major_login(open_id, access_token, platform="4", version=None,
-                       lang="en", region=None, client_ip=None, device_id=None):
+def _build_major_login(open_id, access_token, platform="4"):
     now = str(datetime.now())[:-7]
-    fields = {
+    return serialize({
         3: now, 4: "free fire", 5: 1, 7: CLIENT_VERSION,
         8: "Android OS 10 / API-29 (QP1A.190711.020/1617006012)",
         9: "Handheld", 10: "Vi India", 11: "WIFI",
@@ -455,13 +377,7 @@ def _build_major_login(open_id, access_token, platform="4", version=None,
         104: 83812, 105: 1,
         106: "https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|a4332cb1c1a84e51dd77441e4856ed5a",
         107: "1.9393e7b8e53e8aeb",
-    }
-    if version:   fields[7]  = version
-    if device_id: fields[19] = device_id
-    if client_ip: fields[20] = client_ip
-    if lang:      fields[21] = lang
-    if region:    fields[26] = str(region).upper()
-    return serialize(fields)
+    })
 
 
 def _extract_major(raw):
@@ -546,9 +462,8 @@ def major_login(open_id, access_token, host=None, platform="4"):
     raise RuntimeError(f"MajorLogin failed: {last_err}")
 
 
-def _login_data_fields(jwt, open_id, platform="4", version=None, lang="en",
-                       region=None, client_ip=None, device_id=None):
-    fields = {
+def get_login_data(jwt, open_id, platform="4"):
+    body = aes_encrypt(serialize({
         3: time.strftime("%Y-%m-%d %H:%M:%S"),
         4: "free fire", 5: 1, 7: CLIENT_VERSION,
         8: "Android OS 15 / API-35", 9: "Handheld",
@@ -574,17 +489,7 @@ def _login_data_fields(jwt, open_id, platform="4", version=None, lang="en",
         104: 95926, 105: 1,
         106: "https://dl.cdn.freefiremobile.com/live/ABHotUpdates/|https://dl-core.cdn.freefiremobile.com/live/ABHotUpdates/|a4332cb1c1a84e51dd77441e4856ed5a",
         107: "1.7a99d677ab872769",
-    }
-    if version:   fields[7]  = version
-    if device_id: fields[19] = device_id
-    if client_ip: fields[20] = client_ip
-    if lang:      fields[21] = lang
-    if region:    fields[26] = str(region).upper()
-    return fields
-
-
-def get_login_data(jwt, open_id, platform="4"):
-    body = aes_encrypt(serialize(_login_data_fields(jwt, open_id, platform)))
+    }))
     r = requests.post(f"https://{GETLOGIN_HOST}/GetLoginData", data=body, headers={
         "Host": GETLOGIN_HOST,
         "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
@@ -608,7 +513,6 @@ def get_login_data(jwt, open_id, platform="4"):
                 "online":   online,
                 "region":   to_str(first(root, 3), REGION).upper(),
                 "nickname": to_str(first(root, 4), ""),
-                "info_addrs": to_str(first(root, 32), ""),
             }
     raise RuntimeError("no online_ip_port in GetLoginData")
 
@@ -622,19 +526,16 @@ def FullLogin(uid, pwd, open_id, access_token, host):
             online = gld["online"]
             region = gld["region"]
             nickname = gld["nickname"]
-            info_addrs = gld.get("info_addrs", "")
         except Exception as e:
             online = f"(GetLoginData failed: {e})"
             region = REGION
             nickname = ""
-            info_addrs = ""
         return {
             "ok": True,
             "account_id": acc_id,
             "online": online,
             "region": region,
             "nickname": nickname,
-            "info_addrs": info_addrs,
             "jwt": jwt,
             "key": key.hex(),
             "iv": iv.hex(),
@@ -647,9 +548,9 @@ def FullLogin(uid, pwd, open_id, access_token, host):
 # ═══════════════════════════════════════════════════════════════════
 #  Account Generator (main flow)
 # ═══════════════════════════════════════════════════════════════════
-def Gen(Ver, Ob, Host, prefix="SENKU"):
+def Gen(Ver, Ob, Host):
     Host = SanitizeHost(Host)
-    Nick = Name(prefix)
+    Nick = Name()
     Uid, Pwd, Sig = Reg(Ver)
     AccessTok, OpenId = Accs(Uid, Pwd, Ver)
 
@@ -667,10 +568,8 @@ def Gen(Ver, Ob, Host, prefix="SENKU"):
     accActive = "No"
     inGameUid = ""
     online_srv = ""
-    info_srv = ""
     region = REGION
     nickname = ""
-    login = {}
 
     if Resp and Resp.status_code == 200:
         accActive = "Active"
@@ -681,7 +580,6 @@ def Gen(Ver, Ob, Host, prefix="SENKU"):
             online_srv = login["online"]
             region = login["region"]
             nickname = login["nickname"]
-            info_srv = login.get("info_addrs", "")
         else:
             print(f"[!] FullLogin failed: {login['error']}")
 
@@ -703,131 +601,18 @@ def Gen(Ver, Ob, Host, prefix="SENKU"):
         print(f"  Body      => {Resp.content[:200]!r}")
     print()
 
-    # Structured result (RunMe + app.py dono isi dict ko use karte hain)
-    jwt = login.get("jwt", "") if login.get("ok") else ""
-    key_hex = login.get("key", "") if login.get("ok") else ""
-    iv_hex = login.get("iv", "") if login.get("ok") else ""
-    return {
-        "name": Nick,
-        "uid": str(Uid),
-        "password": Pwd,
-        "open_id": OpenId,
-        "access_token": AccessTok,
-        "account_id": inGameUid,
-        "ingame_uid": inGameUid,
-        "nickname": nickname or Nick,
-        "region": region,
-        "online": online_srv,
-        "functional_addrs": online_srv,
-        "informational_addrs": info_srv,
-        "server_url": "",
-        "server_time": login.get("srv_t") or int(time.time()),
-        "game_ver": used_ver or "",
-        "active": bool(accActive == "Active" and jwt),
-        "registered": accActive == "Active",
-        "jwt": jwt, "jwt_token": jwt, "token": jwt,
-        "aes_ak": key_hex, "iv_i": iv_hex,
-        "_key_hex": key_hex, "_iv_hex": iv_hex,
-        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-    }
-
-
-# ═══════════════════════════════════════════════════════════════════
-#  Login payload builder (app.py ke login flow ke liye)
-# ═══════════════════════════════════════════════════════════════════
-def build_login_and_data_payloads(access_token, open_id, platform="4", version=None,
-                                  lang_code="en", region=None, client_ip=None,
-                                  device_id=None, jwt=None):
-    """
-    Returns (major_login_payload, get_login_data_payload) — dono AES encrypted bytes.
-    GetLoginData me JWT chahiye hota hai; jwt abhi nahi mila toh access_token placeholder
-    rehta hai — JWT milne ke baad is function ko jwt=... ke saath dobara call karo.
-    """
-    major = aes_encrypt(_build_major_login(
-        open_id, access_token, platform, version=version, lang=lang_code,
-        region=region, client_ip=client_ip, device_id=device_id))
-    login = aes_encrypt(serialize(_login_data_fields(
-        jwt or access_token, open_id, platform, version=version, lang=lang_code,
-        region=region, client_ip=client_ip, device_id=device_id)))
-    return major, login
-
-
-# ═══════════════════════════════════════════════════════════════════
-#  AccountGenerator — dashboard (app.py) yahi use karta hai.
-#  Account banana ka ek hi tareeka: upar wala Gen() flow (gen.py).
-# ═══════════════════════════════════════════════════════════════════
-class AccountGenerator:
-    @staticmethod
-    def generate_batch(count, region="IND", prefix="SENKU", active_mode=True,
-                       callback=None, max_attempts=None):
-        """
-        count accounts banata hai (Gen() se) aur list of dict return karta hai.
-        active_mode=True  -> sirf wahi accounts jo register + login (JWT mila) ho chuke hain.
-        active_mode=False -> registered accounts bhi le leta hai (JWT ke bina).
-        region: gen.py khud apne IND flow se register karta hai; asli region GetLoginData
-                se aata hai aur account['region'] me milta hai.
-        """
-        def say(msg):
-            if callback:
-                try: callback(msg)
-                except Exception: pass
-
-        count = int(count)
-        if count < 1:
-            return []
-
-        try:
-            Ver, Ob, Host = Veraddr()
-            Host = SanitizeHost(Host)
-        except Exception as e:
-            say(f"[ERR] Version server error: {e}")
-            return []
-        say(f"[GEN] Host={Host} | GameVer={GameVer} | target={count} (gen.py)")
-
-        done, attempts, consec_fail = [], 0, 0
-        limit = int(max_attempts or max(count * 3, count + 3))
-        while len(done) < count and attempts < limit:
-            attempts += 1
-            try:
-                acc = Gen(Ver, Ob, Host, prefix)   # ek waqt mein ek account
-            except Exception as e:
-                consec_fail += 1
-                say(f"[WARN] Account attempt failed: {type(e).__name__}: {e}")
-                if consec_fail >= MAX_CONSEC_FAILS:
-                    say(f"[ERR] {consec_fail} lagatar fail. Server IP shayad block hai "
-                        f"(DataDome). Thodi der baad ya dusre region/host se try karo.")
-                    break
-                time.sleep(min(5 * consec_fail, 30))
-                continue
-            consec_fail = 0
-            if not acc or not acc.get("uid"):
-                continue
-            ok_acc = acc["active"] if active_mode else acc["registered"]
-            if not ok_acc:
-                say(f"[WARN] {acc.get('name')} active nahi hua, next try")
-                time.sleep(GAP_SECONDS)
-                continue
-            done.append(acc)
-            say(f"Account generated {len(done)}/{count} · {acc['name']} (uid {acc['uid']})")
-            if len(done) < count:
-                time.sleep(GAP_SECONDS)
-
-        if len(done) < count:
-            say(f"[WARN] Sirf {len(done)}/{count} accounts ban paye")
-        return done[:count]
-
 
 def main(count=1):
     Ver, Ob, Host = Veraddr()
     Host = SanitizeHost(Host)
     print(f"[*] Using Host={Host} | GameVer={GameVer}")
-    for i in range(count):
-        try:
-            Gen(Ver, Ob, Host)
-        except Exception as e:
-            print(f"Error: {e}")
-        if i < count - 1:
-            time.sleep(GAP_SECONDS)
+    with ThreadPoolExecutor(max_workers=Threads) as ex:
+        futures = [ex.submit(Gen, Ver, Ob, Host) for _ in range(count)]
+        for f in as_completed(futures):
+            try:
+                f.result()
+            except Exception as e:
+                print(f"Error: {e}")
 
 
 if __name__ == "__main__":
