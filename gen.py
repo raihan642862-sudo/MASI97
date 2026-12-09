@@ -23,7 +23,9 @@ GETLOGIN_HOST = "client.ind.freefiremobile.com"
 UaUnity = f"UnityPlayer/{uVer} (UnityWebRequest/1.0, libcurl/8.5.0-DEV)"
 Hkey = CLIENT_SECRET
 Akey = Hkey.encode()
-Threads = 5
+Threads = 1          # ek-ek karke account banao (parallel = Garena/DataDome block)
+GAP_SECONDS = 4.0    # har account ke beech gap
+MAX_CONSEC_FAILS = 6
 
 AES_KEY = b'Yg&tc%DEuh6%Zc^8'
 AES_IV  = b'6oyZDr22E3ychjM%'
@@ -227,6 +229,81 @@ def GenSig(payload):
     return hmac.new(Akey, payload.encode(), hashlib.sha256).hexdigest()
 
 
+DD_CACHE = {"cookie": None, "ts": 0.0}
+
+
+def _fresh_datadome(force=False):
+    """Garena se fresh DataDome cookie lo. Static cookie expire / IP-bound hoti hai."""
+    now = time.time()
+    if not force and DD_CACHE["cookie"] and now - DD_CACHE["ts"] < 300:
+        return DD_CACHE["cookie"]
+    try:
+        r = requests.post(
+            "https://datadome.garena.com/js/",
+            data={
+                "jsType": "le",
+                "eventCounters": '{"mousemove":1,"click":1,"keydown":11}',
+                "ddk": "AE3F04AD3F0D3A462481A337485081",
+                "Referer": "https://sso.garena.com/universal/register?locale=en-SG",
+                "request": "/universal/register?locale=en-SG",
+                "responsePage": "origin",
+                "ddv": "5.7.0",
+            },
+            headers={
+                "User-Agent": random.choice(UserAgents),
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Origin": "https://sso.garena.com",
+                "Referer": "https://sso.garena.com/",
+                "Accept": "application/json, text/plain, */*",
+            },
+            timeout=15, verify=False,
+        )
+        j = r.json()
+        if j.get("status") == 200 and j.get("cookie"):
+            for part in j["cookie"].split(";"):
+                part = part.strip()
+                if part.startswith("datadome=") and len(part) > len("datadome="):
+                    DD_CACHE["cookie"] = part
+                    DD_CACHE["ts"] = now
+                    return part
+    except Exception:
+        pass
+    return SharedCookie
+
+
+def _safe_json(r, step):
+    """JSON parse se pehle check: HTML / empty / captcha ho to saaf error do."""
+    body = r.text or ""
+    try:
+        return r.json()
+    except Exception:
+        ct = r.headers.get("content-type", "no-content-type")
+        hint = ""
+        low = body.lower()
+        if "datadome" in low or "captcha" in low or "geo.captcha" in low:
+            hint = " [DataDome challenge - server IP block]"
+        elif not body.strip():
+            hint = " [empty body - IP/rate limit]"
+        snippet = body[:160].replace("\n", " ")
+        raise RuntimeError(
+            f"{step}: non-JSON response HTTP {r.status_code} ({ct}){hint} body={snippet!r}"
+        )
+
+
+def _post_json(url, headers, data, step, tries=3):
+    last = None
+    for i in range(1, tries + 1):
+        try:
+            r = requests.post(url, headers=headers, data=data, verify=False, timeout=25)
+            return _safe_json(r, step)
+        except Exception as e:
+            last = e
+            if "Cookie" in headers:
+                headers["Cookie"] = _fresh_datadome(force=True)
+            time.sleep(2.5 * i)
+    raise RuntimeError(str(last))
+
+
 def Reg(AppVer):
     Pwd = GenPwd()
     UaStr = random.choice(UserAgents)
@@ -237,15 +314,14 @@ def Reg(AppVer):
     Hdr = {
         "User-Agent": UaStr,
         "Authorization": f"Signature {Sig}",
-        "Cookie": SharedCookie,
+        "Cookie": _fresh_datadome(),
         "Accept": "application/json",
         "Content-Type": "application/json; charset=utf-8",
         "Host": "100067.connect.garena.com",
         "Connection": "Keep-Alive",
         "Accept-Encoding": "gzip",
     }
-    r = requests.post(Url, headers=Hdr, data=Text, verify=False, timeout=25)
-    j = r.json()
+    j = _post_json(Url, Hdr, Text, "guest:register")
     if "data" in j and "uid" in j["data"]:
         return j["data"]["uid"], Pwd, Sig
     raise Exception(f"Reg failed: {j}")
@@ -261,6 +337,7 @@ def Accs(Uid, Pwd, AppVer):
         "Host": "100067.connect.garena.com",
         "Connection": "Keep-Alive",
         "Accept-Encoding": "gzip",
+        "Cookie": _fresh_datadome(),
     }
     Prm = {
         "client_id": 100067,
@@ -272,8 +349,7 @@ def Accs(Uid, Pwd, AppVer):
         "uid": Uid
     }
     payload = json.dumps(Prm, separators=(',', ':'))
-    r = requests.post(Url, headers=Hdr, data=payload, verify=False, timeout=25)
-    j = r.json()
+    j = _post_json(Url, Hdr, payload, "token:grant")
     if "data" in j and "access_token" in j["data"]:
         return j["data"]["access_token"], j["data"]["open_id"]
     raise Exception(f"Cannot Get Access Token And Open Id {j}")
@@ -708,27 +784,33 @@ class AccountGenerator:
             return []
         say(f"[GEN] Host={Host} | GameVer={GameVer} | target={count} (gen.py)")
 
-        done, attempts = [], 0
+        done, attempts, consec_fail = [], 0, 0
         limit = int(max_attempts or max(count * 3, count + 3))
         while len(done) < count and attempts < limit:
-            batch = min(count - len(done), limit - attempts, Threads)
-            attempts += batch
-            with ThreadPoolExecutor(max_workers=Threads) as ex:
-                futures = [ex.submit(Gen, Ver, Ob, Host, prefix) for _ in range(batch)]
-                for f in as_completed(futures):
-                    try:
-                        acc = f.result()
-                    except Exception as e:
-                        say(f"[WARN] Account attempt failed: {type(e).__name__}: {e}")
-                        continue
-                    if not acc or not acc.get("uid"):
-                        continue
-                    ok_acc = acc["active"] if active_mode else acc["registered"]
-                    if not ok_acc:
-                        say(f"[WARN] {acc.get('name')} active nahi hua, retry karega")
-                        continue
-                    done.append(acc)
-                    say(f"Account generated {len(done)}/{count} · {acc['name']} (uid {acc['uid']})")
+            attempts += 1
+            try:
+                acc = Gen(Ver, Ob, Host, prefix)   # ek waqt mein ek account
+            except Exception as e:
+                consec_fail += 1
+                say(f"[WARN] Account attempt failed: {type(e).__name__}: {e}")
+                if consec_fail >= MAX_CONSEC_FAILS:
+                    say(f"[ERR] {consec_fail} lagatar fail. Server IP shayad block hai "
+                        f"(DataDome). Thodi der baad ya dusre region/host se try karo.")
+                    break
+                time.sleep(min(5 * consec_fail, 30))
+                continue
+            consec_fail = 0
+            if not acc or not acc.get("uid"):
+                continue
+            ok_acc = acc["active"] if active_mode else acc["registered"]
+            if not ok_acc:
+                say(f"[WARN] {acc.get('name')} active nahi hua, next try")
+                time.sleep(GAP_SECONDS)
+                continue
+            done.append(acc)
+            say(f"Account generated {len(done)}/{count} · {acc['name']} (uid {acc['uid']})")
+            if len(done) < count:
+                time.sleep(GAP_SECONDS)
 
         if len(done) < count:
             say(f"[WARN] Sirf {len(done)}/{count} accounts ban paye")
@@ -739,13 +821,13 @@ def main(count=1):
     Ver, Ob, Host = Veraddr()
     Host = SanitizeHost(Host)
     print(f"[*] Using Host={Host} | GameVer={GameVer}")
-    with ThreadPoolExecutor(max_workers=Threads) as ex:
-        futures = [ex.submit(Gen, Ver, Ob, Host) for _ in range(count)]
-        for f in as_completed(futures):
-            try:
-                f.result()
-            except Exception as e:
-                print(f"Error: {e}")
+    for i in range(count):
+        try:
+            Gen(Ver, Ob, Host)
+        except Exception as e:
+            print(f"Error: {e}")
+        if i < count - 1:
+            time.sleep(GAP_SECONDS)
 
 
 if __name__ == "__main__":
