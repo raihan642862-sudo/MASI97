@@ -1,4 +1,3 @@
-import uuid
 import requests, json, random, warnings, hashlib, hmac, time, threading, string, httpx, base64
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
@@ -212,11 +211,12 @@ def SanitizeHost(Host):
 #  Format: "SENKU" + random 3-7 chars (letters + digits, mixed case)
 #  Free Fire nickname limit is 12 chars → max 5+7 = 12 ✅
 # ═══════════════════════════════════════════════════════════════════
-def Name():
+def Name(prefix="SENKU"):
     pool = string.ascii_letters + string.digits  # a-zA-Z0-9
-    suffix_len = random.randint(3, 7)
+    prefix = str(prefix or "SENKU")[:9]
+    suffix_len = min(random.randint(3, 7), max(12 - len(prefix), 1))
     suffix = ''.join(random.choices(pool, k=suffix_len))
-    return f"SENKU{suffix}"
+    return f"{prefix}{suffix}"
 
 
 def GenPwd():
@@ -349,42 +349,43 @@ def oauth(uid, password):
     return oid, at
 
 
-def _device_profile_fields():
-    """Device fields — dono MajorLogin aur GetLoginData mein same."""
-    return {
-        4: "free fire", 5: 1, 7: "2.133.21",
-        8: "Android OS 16 / API-36 (BP2A.250605.015/U.R4T2.1ee8380_768c08_718ebc)",
-        9: "Handheld", 10: "airtel", 11: "CarrierDataNetwork",
-        12: 1604, 13: 720, 14: "320",
-        15: "ARM64 FP ASIMD AES | 2400 | 8", 16: 5628,
-        17: "Mali-G57 MC2", 18: "OpenGL ES 3.2 v1.r38p1",
-        21: "en", 23: "4", 24: "Handheld", 25: "realme RMX3940", 26: REGION,
-        30: 1, 41: "airtel", 42: "4G",
+def _build_major_login(open_id, access_token, platform="4", version=None,
+                       lang="en", region=None, client_ip=None, device_id=None):
+    now = str(datetime.now())[:-7]
+    fields = {
+        3: now, 4: "free fire", 5: 1, 7: CLIENT_VERSION,
+        8: "Android OS 10 / API-29 (QP1A.190711.020/1617006012)",
+        9: "Handheld", 10: "Vi India", 11: "WIFI",
+        12: 1600, 13: 720, 14: "320",
+        15: "ARM64 FP ASIMD AES | 2301 | 8", 16: 2799,
+        17: "PowerVR Rogue GE8320",
+        18: "OpenGL ES 3.2 build 1.11@5425693",
+        19: "Google|9f7d6b8b-b10c-454a-852d-06332cd498eb",
+        20: "151.158.158.220", 21: "en",
+        22: open_id, 23: str(platform), 24: "Handheld",
+        25: "realme RMX2189", 26: REGION,
+        29: access_token, 30: 1, 41: "Vi India", 42: "WIFI",
         57: "1ac4b80ecf0478a44203bf8fac6120f5",
-        60: 105229, 61: 1560, 62: 851, 64: 2084,
-        65: 105229, 66: 2084, 67: 105229, 73: 4,
-        74: "/data/app/~~Zhcbzg5srdcQUQMOhO0XTQ==/com.dts.freefiremax-2XZJN0AQuFGVj1Q12uLa6w==/lib/arm64",
+        60: 19799, 61: 2536, 62: 5056, 64: 2768,
+        65: 19999, 66: 2536, 67: 19799, 73: 1,
+        74: "/data/app/com.dts.freefiremax-ShI7E0dK8p1IiZ785pvuVQ==/lib/arm64",
         76: 2,
-        77: "38f4751a330688ab124c2c804cec90a5|/data/app/~~Zhcbzg5srdcQUQMOhO0XTQ==/com.dts.freefiremax-2XZJN0AQuFGVj1Q12uLa6w==/base.apk",
-        78: 2, 79: 2, 81: "64", 83: "2019118527", 85: 3, 86: "OpenGLES3",
-        87: 8191, 88: 4, 92: 18702, 93: "android_max",
-        94: "KqsHT+xTHuO9X2gSnwtMmzRr5JVtwEbvu8gRX4ycTXb6fXk3D2t5LScJJmOoRkgyM8akVHEV69KZeDyyinSvjOJrT6Ir7B72xPcYXvLG2kns4ER8",
-        95: 111207, 96: '{"cur_rate":[60,50,90,120],"support_etc2":true}',
-        97: 1, 99: "4", 100: "4", 102: "", 104: 48914, 105: 1,
-        106: "https://dl-tata.freefireind.in/live/ABHotUpdates/|https://core-tata.freefireind.in/live/ABHotUpdates/|ac2c27398b1d5d95a4b6b6e04fa94066",
-        107: "1.1686d744a88f55b9",
+        77: "38f4751a330688ab124c2c804cec90a5|/data/app/com.dts.freefiremax-ShI7E0dK8p1IiZ785pvuVQ==/base.apk",
+        78: 2, 79: 2, 81: "64", 83: "2019118527",
+        86: "OpenGLES3", 87: 3071, 88: 4, 92: 67920, 93: "android_max",
+        94: "KqsHT+UrR1HKqb6+1db+Ofei+NtZr2+hbiBo3yKDL8w+8E3S5qF2IgEEe1fFQFyHRzl4iyHjHp+QsfeLbjJ6+DidTiKxm0ak2uYYa6QR4nAUdlZR",
+        95: 111107, 96: '{"cur_rate":null,"support_etc2":true}',
+        97: 1, 98: 1, 99: str(platform), 100: str(platform), 102: "",
+        104: 83812, 105: 1,
+        106: "https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|a4332cb1c1a84e51dd77441e4856ed5a",
+        107: "1.9393e7b8e53e8aeb",
     }
-
-
-def _build_major_login(open_id, access_token, platform="4"):
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    f = _device_profile_fields()
-    f.update({
-        3: now, 19: f"Google|{uuid.uuid4()}", 20: "106.202.90.204",
-        22: open_id, 23: str(platform), 29: access_token,
-        99: str(platform), 100: str(platform),
-    })
-    return serialize(f)
+    if version:   fields[7]  = version
+    if device_id: fields[19] = device_id
+    if client_ip: fields[20] = client_ip
+    if lang:      fields[21] = lang
+    if region:    fields[26] = str(region).upper()
+    return serialize(fields)
 
 
 def _extract_major(raw):
@@ -469,15 +470,45 @@ def major_login(open_id, access_token, host=None, platform="4"):
     raise RuntimeError(f"MajorLogin failed: {last_err}")
 
 
-def get_login_data(jwt, open_id, platform="4"):
-    f = _device_profile_fields()
-    f.update({
+def _login_data_fields(jwt, open_id, platform="4", version=None, lang="en",
+                       region=None, client_ip=None, device_id=None):
+    fields = {
         3: time.strftime("%Y-%m-%d %H:%M:%S"),
-        19: f"Google|{uuid.uuid4()}", 20: "106.202.90.204",
-        22: open_id, 23: str(platform), 29: jwt,
-        99: "0", 100: str(platform),
-    })
-    body = aes_encrypt(serialize(f))
+        4: "free fire", 5: 1, 7: CLIENT_VERSION,
+        8: "Android OS 15 / API-35", 9: "Handheld",
+        10: "airtel", 11: "CarrierDataNetwork",
+        12: 2400, 13: 1080, 14: "400",
+        15: "ARM64 FP ASIMD AES | 4800 | 8", 16: 7461,
+        17: "Adreno (TM) 710", 18: "OpenGL ES 3.2",
+        19: "Google|0ea5b865-94e6-42dd-9f40-f52a63378bc7",
+        20: "27.59.76.15", 21: "en",
+        22: open_id, 23: str(platform), 24: "Handheld",
+        25: "motorola moto g96 5G", 26: REGION,
+        29: jwt, 30: 1, 41: "airtel", 42: "4G",
+        57: "1ac4b80ecf0478a44203bf8fac6120f5",
+        60: 111316, 61: 73226, 62: 690, 64: 73354,
+        65: 111316, 66: 73354, 67: 111316, 73: 3,
+        74: "/data/app/arm64", 76: 2, 77: "apk", 78: 2, 79: 2,
+        81: "64", 83: "2019118527", 85: 3, 86: "OpenGLES3",
+        87: 4095, 88: 4, 90: "New Delhi", 91: "DL", 92: 12573,
+        93: "android_max",
+        94: "KqsHT0wswggWbev04P17TGvl/w+c875HviaAj4qL+YhymI7Psonj/aQgNTNLf+4nm1LzYE6DxxzpZH9FX0Kt119zYuGdivC/V7aWpj4/HNhVAwJy",
+        95: 111107, 96: '{"cur_rate":[60,90,120,144],"support_etc2":true}',
+        97: 1, 99: "0", 100: str(platform), 102: "",
+        104: 95926, 105: 1,
+        106: "https://dl.cdn.freefiremobile.com/live/ABHotUpdates/|https://dl-core.cdn.freefiremobile.com/live/ABHotUpdates/|a4332cb1c1a84e51dd77441e4856ed5a",
+        107: "1.7a99d677ab872769",
+    }
+    if version:   fields[7]  = version
+    if device_id: fields[19] = device_id
+    if client_ip: fields[20] = client_ip
+    if lang:      fields[21] = lang
+    if region:    fields[26] = str(region).upper()
+    return fields
+
+
+def get_login_data(jwt, open_id, platform="4"):
+    body = aes_encrypt(serialize(_login_data_fields(jwt, open_id, platform)))
     r = requests.post(f"https://{GETLOGIN_HOST}/GetLoginData", data=body, headers={
         "Host": GETLOGIN_HOST,
         "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
@@ -501,6 +532,7 @@ def get_login_data(jwt, open_id, platform="4"):
                 "online":   online,
                 "region":   to_str(first(root, 3), REGION).upper(),
                 "nickname": to_str(first(root, 4), ""),
+                "info_addrs": to_str(first(root, 32), ""),
             }
     raise RuntimeError("no online_ip_port in GetLoginData")
 
@@ -514,16 +546,19 @@ def FullLogin(uid, pwd, open_id, access_token, host):
             online = gld["online"]
             region = gld["region"]
             nickname = gld["nickname"]
+            info_addrs = gld.get("info_addrs", "")
         except Exception as e:
             online = f"(GetLoginData failed: {e})"
             region = REGION
             nickname = ""
+            info_addrs = ""
         return {
             "ok": True,
             "account_id": acc_id,
             "online": online,
             "region": region,
             "nickname": nickname,
+            "info_addrs": info_addrs,
             "jwt": jwt,
             "key": key.hex(),
             "iv": iv.hex(),
@@ -536,9 +571,9 @@ def FullLogin(uid, pwd, open_id, access_token, host):
 # ═══════════════════════════════════════════════════════════════════
 #  Account Generator (main flow)
 # ═══════════════════════════════════════════════════════════════════
-def Gen(Ver, Ob, Host):
+def Gen(Ver, Ob, Host, prefix="SENKU"):
     Host = SanitizeHost(Host)
-    Nick = Name()
+    Nick = Name(prefix)
     Uid, Pwd, Sig = Reg(Ver)
     AccessTok, OpenId = Accs(Uid, Pwd, Ver)
 
@@ -556,8 +591,10 @@ def Gen(Ver, Ob, Host):
     accActive = "No"
     inGameUid = ""
     online_srv = ""
+    info_srv = ""
     region = REGION
     nickname = ""
+    login = {}
 
     if Resp and Resp.status_code == 200:
         accActive = "Active"
@@ -568,6 +605,7 @@ def Gen(Ver, Ob, Host):
             online_srv = login["online"]
             region = login["region"]
             nickname = login["nickname"]
+            info_srv = login.get("info_addrs", "")
         else:
             print(f"[!] FullLogin failed: {login['error']}")
 
@@ -588,6 +626,113 @@ def Gen(Ver, Ob, Host):
     if Resp and Resp.status_code != 200:
         print(f"  Body      => {Resp.content[:200]!r}")
     print()
+
+    # Structured result (RunMe + app.py dono isi dict ko use karte hain)
+    jwt = login.get("jwt", "") if login.get("ok") else ""
+    key_hex = login.get("key", "") if login.get("ok") else ""
+    iv_hex = login.get("iv", "") if login.get("ok") else ""
+    return {
+        "name": Nick,
+        "uid": str(Uid),
+        "password": Pwd,
+        "open_id": OpenId,
+        "access_token": AccessTok,
+        "account_id": inGameUid,
+        "ingame_uid": inGameUid,
+        "nickname": nickname or Nick,
+        "region": region,
+        "online": online_srv,
+        "functional_addrs": online_srv,
+        "informational_addrs": info_srv,
+        "server_url": "",
+        "server_time": login.get("srv_t") or int(time.time()),
+        "game_ver": used_ver or "",
+        "active": bool(accActive == "Active" and jwt),
+        "registered": accActive == "Active",
+        "jwt": jwt, "jwt_token": jwt, "token": jwt,
+        "aes_ak": key_hex, "iv_i": iv_hex,
+        "_key_hex": key_hex, "_iv_hex": iv_hex,
+        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  Login payload builder (app.py ke login flow ke liye)
+# ═══════════════════════════════════════════════════════════════════
+def build_login_and_data_payloads(access_token, open_id, platform="4", version=None,
+                                  lang_code="en", region=None, client_ip=None,
+                                  device_id=None, jwt=None):
+    """
+    Returns (major_login_payload, get_login_data_payload) — dono AES encrypted bytes.
+    GetLoginData me JWT chahiye hota hai; jwt abhi nahi mila toh access_token placeholder
+    rehta hai — JWT milne ke baad is function ko jwt=... ke saath dobara call karo.
+    """
+    major = aes_encrypt(_build_major_login(
+        open_id, access_token, platform, version=version, lang=lang_code,
+        region=region, client_ip=client_ip, device_id=device_id))
+    login = aes_encrypt(serialize(_login_data_fields(
+        jwt or access_token, open_id, platform, version=version, lang=lang_code,
+        region=region, client_ip=client_ip, device_id=device_id)))
+    return major, login
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  AccountGenerator — dashboard (app.py) yahi use karta hai.
+#  Account banana ka ek hi tareeka: upar wala Gen() flow (gen.py).
+# ═══════════════════════════════════════════════════════════════════
+class AccountGenerator:
+    @staticmethod
+    def generate_batch(count, region="IND", prefix="SENKU", active_mode=True,
+                       callback=None, max_attempts=None):
+        """
+        count accounts banata hai (Gen() se) aur list of dict return karta hai.
+        active_mode=True  -> sirf wahi accounts jo register + login (JWT mila) ho chuke hain.
+        active_mode=False -> registered accounts bhi le leta hai (JWT ke bina).
+        region: gen.py khud apne IND flow se register karta hai; asli region GetLoginData
+                se aata hai aur account['region'] me milta hai.
+        """
+        def say(msg):
+            if callback:
+                try: callback(msg)
+                except Exception: pass
+
+        count = int(count)
+        if count < 1:
+            return []
+
+        try:
+            Ver, Ob, Host = Veraddr()
+            Host = SanitizeHost(Host)
+        except Exception as e:
+            say(f"[ERR] Version server error: {e}")
+            return []
+        say(f"[GEN] Host={Host} | GameVer={GameVer} | target={count} (gen.py)")
+
+        done, attempts = [], 0
+        limit = int(max_attempts or max(count * 3, count + 3))
+        while len(done) < count and attempts < limit:
+            batch = min(count - len(done), limit - attempts, Threads)
+            attempts += batch
+            with ThreadPoolExecutor(max_workers=Threads) as ex:
+                futures = [ex.submit(Gen, Ver, Ob, Host, prefix) for _ in range(batch)]
+                for f in as_completed(futures):
+                    try:
+                        acc = f.result()
+                    except Exception as e:
+                        say(f"[WARN] Account attempt failed: {type(e).__name__}: {e}")
+                        continue
+                    if not acc or not acc.get("uid"):
+                        continue
+                    ok_acc = acc["active"] if active_mode else acc["registered"]
+                    if not ok_acc:
+                        say(f"[WARN] {acc.get('name')} active nahi hua, retry karega")
+                        continue
+                    done.append(acc)
+                    say(f"Account generated {len(done)}/{count} · {acc['name']} (uid {acc['uid']})")
+
+        if len(done) < count:
+            say(f"[WARN] Sirf {len(done)}/{count} accounts ban paye")
+        return done[:count]
 
 
 def main(count=1):
