@@ -69,7 +69,7 @@ import StartMatch_pb2
 import reqClan_pb2
 import infoClan_pb2
 from message_ids import MESSAGE_ID_TO_NAME
-from guest_generator import AccountGenerator, build_login_and_data_payloads
+from gen import AccountGenerator, build_login_and_data_payloads  # account generation: sirf gen.py
 
 # ==================== CONFIGURATION ====================
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -1802,6 +1802,12 @@ async def process_account_uid_pass(uid: str, password: str, region_override: Opt
                 return None
 
             # 3. GetLoginData (real functional_addrs, informational_addrs, level, exp, nickname)
+            # GetLoginData body me JWT chahiye -> JWT milne ke baad payload dobara banao
+            _, login_payload = build_login_and_data_payloads(
+                access_token, open_id, platform, app_version, region=region,
+                client_ip=dev.get("client_ip"), device_id=dev.get("unique_device_id"),
+                jwt=jwt_token
+            )
             ld_res = await gl_get_login_data(login_payload, jwt_token, server_url_raw, release_v)
             def _gf(k, d=None):
                 if not ld_res:
