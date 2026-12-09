@@ -237,63 +237,12 @@ def _gen_reg(app_ver):
     Data = {bytes([_x ^ 83 for _x in [50, 35, 35, 12, 58, 55]]).decode('utf-8'): 100067, bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 39, 42, 35, 54]]).decode('utf-8'): 2, bytes([_x ^ 83 for _x in [35, 50, 32, 32, 36, 60, 33, 55]]).decode('utf-8'): Pwd, bytes([_x ^ 83 for _x in [32, 60, 38, 33, 48, 54]]).decode('utf-8'): 2}
     Text = json.dumps(Data, separators=(bytes([_x ^ 83 for _x in [127]]).decode('utf-8'), bytes([_x ^ 83 for _x in [105]]).decode('utf-8')))
     Sig = _gen_sig(Text)
-    Hdr = {bytes([_x ^ 83 for _x in [6, 32, 54, 33, 126, 18, 52, 54, 61, 39]]).decode('utf-8'): UaStr, bytes([_x ^ 83 for _x in [18, 38, 39, 59, 60, 33, 58, 41, 50, 39, 58, 60, 61]]).decode('utf-8'): f'Signature {Sig}', bytes([_x ^ 83 for _x in [16, 60, 60, 56, 58, 54]]).decode('utf-8'): _gen_cookie(), bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 57, 32, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [16, 60, 61, 39, 54, 61, 39, 126, 7, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 57, 32, 60, 61, 104, 115, 48, 59, 50, 33, 32, 54, 39, 110, 38, 39, 53, 126, 107]]).decode('utf-8'), bytes([_x ^ 83 for _x in [27, 60, 32, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 99, 99, 99, 101, 100, 125, 48, 60, 61, 61, 54, 48, 39, 125, 52, 50, 33, 54, 61, 50, 125, 48, 60, 62]]).decode('utf-8'), bytes([_x ^ 83 for _x in [16, 60, 61, 61, 54, 48, 39, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [24, 54, 54, 35, 126, 18, 63, 58, 37, 54]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39, 126, 22, 61, 48, 60, 55, 58, 61, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [52, 41, 58, 35]]).decode('utf-8')}
+    Hdr = {bytes([_x ^ 83 for _x in [6, 32, 54, 33, 126, 18, 52, 54, 61, 39]]).decode('utf-8'): UaStr, bytes([_x ^ 83 for _x in [18, 38, 39, 59, 60, 33, 58, 41, 50, 39, 58, 60, 61]]).decode('utf-8'): f'Signature {Sig}', bytes([_x ^ 83 for _x in [16, 60, 60, 56, 58, 54]]).decode('utf-8'): GEN_SharedCookie, bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 57, 32, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [16, 60, 61, 39, 54, 61, 39, 126, 7, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 57, 32, 60, 61, 104, 115, 48, 59, 50, 33, 32, 54, 39, 110, 38, 39, 53, 126, 107]]).decode('utf-8'), bytes([_x ^ 83 for _x in [27, 60, 32, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 99, 99, 99, 101, 100, 125, 48, 60, 61, 61, 54, 48, 39, 125, 52, 50, 33, 54, 61, 50, 125, 48, 60, 62]]).decode('utf-8'), bytes([_x ^ 83 for _x in [16, 60, 61, 61, 54, 48, 39, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [24, 54, 54, 35, 126, 18, 63, 58, 37, 54]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39, 126, 22, 61, 48, 60, 55, 58, 61, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [52, 41, 58, 35]]).decode('utf-8')}
     r = requests.post(Url, headers=Hdr, data=Text, verify=False, timeout=25)
-    j = _gen_json(r, 'guest:register')
+    j = r.json()
     if bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8') in j and bytes([_x ^ 83 for _x in [38, 58, 55]]).decode('utf-8') in j['data']:
         return (j['data']['uid'], Pwd, Sig)
     raise Exception(f'Reg failed: {j}')
-
-
-_GEN_DD = {"cookie": None, "ts": 0.0}
-
-def _gen_cookie(force=False):
-    """Fresh DataDome cookie (static cookie expire/IP-bound hoti hai). Fallback: GEN_SharedCookie."""
-    _now = time.time()
-    if not force and _GEN_DD["cookie"] and _now - _GEN_DD["ts"] < 300:
-        return _GEN_DD["cookie"]
-    try:
-        _r = requests.post(
-            "https://datadome.garena.com/js/",
-            data={"jsType": "le", "eventCounters": '{"mousemove":1,"click":1,"keydown":11}',
-                  "ddk": "AE3F04AD3F0D3A462481A337485081",
-                  "Referer": "https://sso.garena.com/universal/register?locale=en-SG",
-                  "request": "/universal/register?locale=en-SG",
-                  "responsePage": "origin", "ddv": "5.7.0"},
-            headers={"User-Agent": random.choice(GEN_UserAgents),
-                     "Content-Type": "application/x-www-form-urlencoded",
-                     "Origin": "https://sso.garena.com",
-                     "Referer": "https://sso.garena.com/",
-                     "Accept": "application/json, text/plain, */*"},
-            timeout=15, verify=False)
-        _j = _r.json()
-        if _j.get("status") == 200 and _j.get("cookie"):
-            for _part in _j["cookie"].split(";"):
-                _part = _part.strip()
-                if _part.startswith("datadome=") and len(_part) > len("datadome="):
-                    _GEN_DD["cookie"] = _part
-                    _GEN_DD["ts"] = _now
-                    return _part
-    except Exception:
-        pass
-    return GEN_SharedCookie
-
-
-def _gen_json(r, step):
-    """JSON parse se pehle check: HTML/empty (DataDome/IP block) ho to saaf error."""
-    body = r.text or ""
-    try:
-        return r.json()
-    except Exception:
-        ct = r.headers.get("content-type", "no-content-type")
-        hint = ""
-        low = body.lower()
-        if "datadome" in low or "captcha" in low:
-            hint = " [DataDome challenge - server IP block]"
-        elif not body.strip():
-            hint = " [empty body - IP/rate limit]"
-        raise RuntimeError(f"{step}: non-JSON HTTP {r.status_code} ({ct}){hint} body={body[:160]!r}")
-
 
 def _gen_accs(uid, pwd, app_ver):
     UaStr = random.choice(GEN_UserAgents)
@@ -302,7 +251,7 @@ def _gen_accs(uid, pwd, app_ver):
     Prm = {bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 58, 55]]).decode('utf-8'): 100067, bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 32, 54, 48, 33, 54, 39]]).decode('utf-8'): GEN_Hkey, bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 39, 42, 35, 54]]).decode('utf-8'): 2, bytes([_x ^ 83 for _x in [55, 54, 37, 58, 48, 54, 12, 58, 55]]).decode('utf-8'): '', bytes([_x ^ 83 for _x in [35, 50, 32, 32, 36, 60, 33, 55]]).decode('utf-8'): pwd, bytes([_x ^ 83 for _x in [33, 54, 32, 35, 60, 61, 32, 54, 12, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [38, 58, 55]]).decode('utf-8'): uid}
     payload = json.dumps(Prm, separators=(bytes([_x ^ 83 for _x in [127]]).decode('utf-8'), bytes([_x ^ 83 for _x in [105]]).decode('utf-8')))
     r = requests.post(Url, headers=Hdr, data=payload, verify=False, timeout=25)
-    j = _gen_json(r, 'token:grant')
+    j = r.json()
     if bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8') in j and bytes([_x ^ 83 for _x in [50, 48, 48, 54, 32, 32, 12, 39, 60, 56, 54, 61]]).decode('utf-8') in j['data']:
         return (j['data']['access_token'], j['data']['open_id'])
     raise Exception(f'Token grant failed: {j}')
