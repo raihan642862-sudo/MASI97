@@ -11,7 +11,7 @@
 html,body{min-height:100%;background:#0a0a0a;color:#eee}
 body{
     background:
-        radial-gradient(ellipse 80% 60% at 20% 0%, rgba(255,184,77,.10), transparent 55%),
+        radial-gradient(ellipse 80% 60% at 20% 0%, rgba(220,38,38,.10), transparent 55%),
         radial-gradient(ellipse 70% 50% at 80% 100%, rgba(124,255,74,.06), transparent 55%),
         #050505;
     min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
@@ -25,21 +25,21 @@ body{
 .logo-row{display:flex;align-items:center;gap:12px;margin-bottom:26px}
 .logo-box{
     width:52px;height:52px;border-radius:14px;
-    background:linear-gradient(135deg,#ffb84d,#ff8c00);
+    background:linear-gradient(135deg,#dc2626,#b91c1c);
     display:flex;align-items:center;justify-content:center;
-    font-size:24px;color:#000;box-shadow:0 0 30px rgba(255,184,77,.4);
+    font-size:24px;color:#000;box-shadow:0 0 30px rgba(220,38,38,.4);
 }
 .brand-name{font-family:Orbitron,sans-serif;font-size:20px;font-weight:900;letter-spacing:2px;color:#fff}
 .brand-sub{color:#666;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-top:3px}
 .tabs{display:flex;gap:6px;padding:4px;border-radius:12px;background:#0a0a0a;border:1px solid #1a1a1a;margin-bottom:20px}
 .tab{flex:1;padding:11px;border:0;background:transparent;color:#666;font-size:12px;font-weight:800;letter-spacing:1.5px;border-radius:9px;cursor:pointer;text-transform:uppercase;transition:.2s}
-.tab.active{color:#000;background:linear-gradient(90deg,#ffb84d,#ff8c00);box-shadow:0 4px 20px rgba(255,184,77,.3)}
+.tab.active{color:#000;background:linear-gradient(90deg,#dc2626,#b91c1c);box-shadow:0 4px 20px rgba(220,38,38,.3)}
 .field{position:relative;margin-bottom:12px}
 .field i{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:#444;font-size:14px}
 .field input{width:100%;padding:14px 16px 14px 42px;border-radius:11px;border:1px solid #1f1f1f;background:#0f0f0f;color:#fff;font-size:14px;outline:none;transition:.2s}
-.field input:focus{border-color:#ffb84d;box-shadow:0 0 0 3px rgba(255,184,77,.1)}
-.btn{width:100%;margin-top:6px;padding:15px;border:0;border-radius:11px;cursor:pointer;font-size:13px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:#000;background:linear-gradient(90deg,#ffb84d,#ff8c00);box-shadow:0 10px 30px rgba(255,184,77,.25);transition:.2s}
-.btn:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(255,184,77,.4)}
+.field input:focus{border-color:#dc2626;box-shadow:0 0 0 3px rgba(220,38,38,.1)}
+.btn{width:100%;margin-top:6px;padding:15px;border:0;border-radius:11px;cursor:pointer;font-size:13px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:#000;background:linear-gradient(90deg,#dc2626,#b91c1c);box-shadow:0 10px 30px rgba(220,38,38,.25);transition:.2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(220,38,38,.4)}
 .err{min-height:16px;text-align:center;margin-top:10px;color:#ff4d4d;font-size:12px;font-weight:700}
 .foot{margin-top:22px;padding-top:16px;border-top:1px solid #1a1a1a;text-align:center;color:#444;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:600}
 #confirm-field{display:none}
@@ -143,6 +143,39 @@ table{display:block;overflow-x:auto;max-width:100%}
   .card{padding:14px!important}
   .modal,.notice-modal{width:calc(100% - 24px)!important;max-width:100%!important}
 }
+</style>
+
+<style id="senku-theme">
+/* Theme: black background, white text, red accents, blue buttons */
+:root{
+  --bg:#000;--s1:#0a0a0a;--s2:#121212;--s3:#1c1c1c;
+  --ln:rgba(255,255,255,.12);--ln2:rgba(255,255,255,.22);
+  --line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.22);
+  --tx:#fff;--text:#fff;--dim:#d4d4d4;--mut:#8a8a8a;--muted:#8a8a8a;
+  --fire:#dc2626;--fire2:#ef4444;--gold:#dc2626;--gold2:#ef4444;--gold-light:#ef4444;
+  --red:#ef4444;--err:#ef4444;--ice:#3b82f6;--cyan:#3b82f6;--blue:#2563eb;
+}
+html,body{background:#000!important;background-image:none!important;color:#fff!important}
+body:before,body:after{background:none!important;animation:none!important}
+.card,.panel,.stat,.stat-box,.buy-banner,.topbar,.top,.nav,.login-card,.admin-nav,.row,.toast,.avatar-menu,.info,.tabs,.grid .card{
+  background-color:#0a0a0a!important;background-image:none!important;border-color:rgba(255,255,255,.14)!important}
+.topbar,.top{background-color:#000!important}
+a{color:#fff}
+
+/* Blue buttons */
+.btn.primary,.btn-gold,.lg-btn,.nav-btn.active,.notice-btn,.squad-download-btn,.add-bot-btn,
+.jxe-pop-btn.ok,.launch-btn:not(.insufficient),.tab.active,.tabs .tab.active,
+form .btn#submit-btn,#submit-btn,.btn-restart,.btn-squad,.btn#submit-btn{
+  background:linear-gradient(135deg,#2563eb,#1d4ed8)!important;color:#fff!important;
+  border-color:transparent!important;box-shadow:0 8px 24px rgba(37,99,235,.35)!important}
+.btn:hover:not(:disabled),.lg-btn:hover,.notice-btn:hover,.add-bot-btn:hover{background:linear-gradient(135deg,#3b82f6,#2563eb)!important}
+
+/* Red accents */
+.tb-brand span,.brand h1 span,.tb-name span,.tb-pill i,.card-ic,.bb-ic,.intro-kicker{color:#ef4444!important}
+.card-ic,.bb-ic{background:rgba(220,38,38,.16)!important}
+.bb-ic{background:#dc2626!important;color:#fff!important}
+.buy-banner,.pro-badge{border-color:rgba(220,38,38,.45)!important}
+.live-pill{background:rgba(220,38,38,.12)!important;border-color:rgba(220,38,38,.4)!important;color:#f87171!important}
 </style>
 </head>
 <body>
