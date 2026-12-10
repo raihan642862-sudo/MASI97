@@ -369,10 +369,13 @@ form .btn#submit-btn,#submit-btn,.btn-restart,.btn-squad,.btn#submit-btn{
 <div id="login-screen">
     <div class="login-screen-inner"><div class="login-card">
         <div class="lg-head">
-            <div class="lg-ic"><img src="../assets/guild-emblem.png?v=2" alt=""></div>
+            <div class="lg-ic"><img src="../assets/guild-emblem.png?v=4" alt=""></div>
             <div><div class="lg-title">ADMIN PANEL</div><div class="lg-sub">Master Access</div></div>
         </div>
         <form onsubmit="submitPw(event)">
+            <div class="lg-field"><i class="fa-solid fa-user"></i>
+                <input id="un" type="text" placeholder="USERNAME" autocomplete="username" required aria-label="Admin username">
+            </div>
             <div class="lg-field"><i class="fa-solid fa-lock"></i>
                 <input id="pw" type="password" placeholder="ADMIN PASSWORD" autocomplete="current-password" required aria-label="Admin password">
                 <button class="password-toggle" id="pw-toggle" type="button" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye"></i></button>
@@ -388,7 +391,7 @@ form .btn#submit-btn,#submit-btn,.btn-restart,.btn-squad,.btn#submit-btn{
 <div class="shell">
     <div class="topbar">
         <div class="tb-left">
-            <div class="tb-ic"><img src="../assets/guild-emblem.png?v=2" alt=""></div>
+            <div class="tb-ic"><img src="../assets/guild-emblem.png?v=4" alt=""></div>
             <div><div class="tb-name">ADMIN PANEL</div><div class="tb-sub">SENKU GLORY • Master Control</div></div>
         </div>
         <button class="btn btn-danger" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Exit</button>
@@ -486,7 +489,8 @@ form .btn#submit-btn,#submit-btn,.btn-restart,.btn-squad,.btn#submit-btn{
         <div class="card-head" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
             <div style="display:flex;align-items:center;gap:10px"><div class="card-ic"><i class="fa-solid fa-ticket"></i></div><div class="card-title">All Coupons</div></div>
             <div class="adm-acts">
-                <button class="adm-chip-btn active" type="button" data-cf="all" onclick="setCouponFilter('all',this)">All</button>
+                <button class="adm-chip-btn active" type="button" onclick="openGenCoupon()" style="background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;border-color:transparent"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate Coupon</button>
+                <button class="adm-chip-btn" type="button" data-cf="all" onclick="setCouponFilter('all',this)">All</button>
                 <button class="adm-chip-btn" type="button" data-cf="unused" onclick="setCouponFilter('unused',this)">Unused</button>
                 <button class="adm-chip-btn" type="button" data-cf="used" onclick="setCouponFilter('used',this)">Used</button>
                 <button class="adm-chip-btn danger" type="button" onclick="clearUsedCoupons()"><i class="fa-solid fa-trash"></i>Clear Used</button>
@@ -566,13 +570,14 @@ function toast(msg, type="info"){
 async function submitPw(e){
     e.preventDefault();
     const pw = document.getElementById("pw").value;
+    const un = document.getElementById("un").value.trim();
     const err = document.getElementById("lg-err");
     const loginButton = document.getElementById("admin-login-btn");
     err.innerText = "";
     loginButton.disabled = true;
     loginButton.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Verifying access';
     try{
-        const r = await fetch("/api/admin/login", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({password: pw})});
+        const r = await fetch("/api/admin/login", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({username: un, password: pw})});
         const d = await r.json();
         if(d.ok){ showAdminContent(); }
         else { err.innerText = d.error || "Wrong password"; }
@@ -1046,6 +1051,130 @@ function aeJump(title){
 }
 function aeRefresh(){ toggleAdminExtra(false); refreshAll(); toast("Refreshed", "success"); }
 function aeTop(){ toggleAdminExtra(false); window.scrollTo({top:0, behavior:"smooth"}); }
+</script>
+
+<!-- ===== Generate Coupon Modal ===== -->
+<style>
+#gc-modal{position:fixed;inset:0;z-index:9400;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.75);backdrop-filter:blur(10px)}
+#gc-card{width:min(520px,100%);max-height:88vh;display:flex;flex-direction:column;border-radius:16px;background:#0f0f10;border:1px solid #2a1a24;box-shadow:0 30px 80px rgba(0,0,0,.9);overflow:hidden}
+.gc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;border-bottom:1px solid #1e1e1e}
+.gc-title{font-family:Orbitron,sans-serif;font-size:14px;font-weight:900;letter-spacing:1.5px;color:#fff}
+.gc-x{width:34px;height:34px;border-radius:9px;border:0;background:#1a1a1a;color:#ccc;cursor:pointer}
+.gc-body{padding:18px;overflow-y:auto}
+.gc-tabs{display:flex;gap:8px;margin-bottom:16px}
+.gc-tab{flex:1;height:40px;border-radius:10px;border:1px solid #2a2a2a;background:#141414;color:#bbb;font-size:12px;font-weight:700;cursor:pointer}
+.gc-tab.on{background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;border-color:transparent}
+.gc-field{margin-bottom:12px}
+.gc-field label{display:block;font-size:11px;color:#888;margin-bottom:6px;font-weight:700;letter-spacing:.5px}
+.gc-field input{width:100%;height:42px;padding:0 12px;border-radius:10px;border:1px solid #2a2a2a;background:#0a0a0a;color:#fff;font-size:14px;outline:none}
+.gc-gen{width:100%;height:44px;border-radius:11px;border:0;background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;font-weight:800;font-size:13px;cursor:pointer;margin-top:4px}
+.gc-result{margin-top:14px;font-size:12.5px;color:#cfcfcf}
+.gc-code-box{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.gc-code-item{font-family:'JetBrains Mono',monospace;font-size:13px;color:#fff;background:#141414;border:1px solid #2a2a2a;border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gc-item{background:#141414;border:1px solid #242424;border-radius:12px;padding:12px 13px;margin-bottom:10px}
+.gc-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gc-code{font-family:'JetBrains Mono',monospace;font-size:13px;color:#fff;font-weight:700;word-break:break-all}
+.gc-badge{font-size:10px;font-weight:900;letter-spacing:1px;padding:4px 9px;border-radius:999px;flex:none}
+.gc-badge.active{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.35)}
+.gc-badge.expired{background:rgba(239,68,68,.13);color:#f87171;border:1px solid rgba(239,68,68,.35)}
+.gc-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12px;color:#999}
+.gc-meta b{color:#fff}
+.gc-who{color:#f0abfc}
+.gc-who.muted{color:#666}
+.gc-empty{text-align:center;color:#666;padding:24px 0;font-size:13px}
+</style>
+<div id="gc-modal" onclick="if(event.target===this)closeGenCoupon()">
+    <div id="gc-card" role="dialog" aria-label="Generate coupon">
+        <div class="gc-head">
+            <div class="gc-title"><i class="fa-solid fa-ticket"></i> &nbsp;COUPON MANAGER</div>
+            <button type="button" class="gc-x" onclick="closeGenCoupon()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="gc-body">
+            <div class="gc-tabs">
+                <button type="button" class="gc-tab on" id="gc-tab-gen" onclick="gcShowForm()"><i class="fa-solid fa-plus"></i> Generate Coupon</button>
+                <button type="button" class="gc-tab" id="gc-tab-hist" onclick="gcShowHistory()"><i class="fa-solid fa-clock-rotate-left"></i> Coupon History</button>
+            </div>
+
+            <div id="gc-form-view">
+                <div class="gc-field"><label>CREDITS (example: 3, 7)</label><input id="gc-credits" type="number" min="1" max="1000" value="3"></div>
+                <div class="gc-field"><label>HOW MANY COUPONS (1-20)</label><input id="gc-count" type="number" min="1" max="20" value="1"></div>
+                <button type="button" class="gc-gen" onclick="gcGenerate()"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate</button>
+                <div id="gc-result" class="gc-result"></div>
+            </div>
+
+            <div id="gc-history-view" style="display:none">
+                <div id="gc-history-list"><div class="gc-empty">Loading...</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+function openGenCoupon(){
+    document.getElementById("gc-modal").style.display = "flex";
+    gcShowForm();
+}
+function closeGenCoupon(){
+    document.getElementById("gc-modal").style.display = "none";
+}
+function gcSetTab(which){
+    document.getElementById("gc-tab-gen").classList.toggle("on", which === "gen");
+    document.getElementById("gc-tab-hist").classList.toggle("on", which === "hist");
+}
+function gcShowForm(){
+    gcSetTab("gen");
+    document.getElementById("gc-form-view").style.display = "block";
+    document.getElementById("gc-history-view").style.display = "none";
+}
+function gcShowHistory(){
+    gcSetTab("hist");
+    document.getElementById("gc-form-view").style.display = "none";
+    document.getElementById("gc-history-view").style.display = "block";
+    loadGcHistory();
+}
+async function gcGenerate(){
+    const credits = parseInt(document.getElementById("gc-credits").value, 10);
+    const count = Math.max(1, Math.min(20, parseInt(document.getElementById("gc-count").value, 10) || 1));
+    const out = document.getElementById("gc-result");
+    if(!credits || credits < 1){ toast("Credits ≥ 1", "error"); return; }
+    try{
+        const r = await fetch("/api/admin/coupon/create", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({credits, count})});
+        const d = await r.json();
+        if(d.ok){
+            const list = d.codes || [d.code];
+            out.innerHTML = `<div>✅ Generated <b>${list.length}</b> coupon(s) of <b>${d.credits}</b> credits each</div>` +
+                `<div class="gc-code-box">` + list.map(c =>
+                    `<div class="gc-code-item"><span>${esc(c)}</span><button class="adm-sm" type="button" onclick="copyCode('${esc(c)}')"><i class="fa-solid fa-copy"></i></button></div>`
+                ).join("") + `</div>`;
+            toast(`Created ${list.length} coupon(s)`, "success");
+            loadCoupons(); loadStats();
+        } else {
+            out.innerHTML = "❌ " + esc(d.error || "Failed");
+        }
+    }catch(e){ toast("Network error", "error"); }
+}
+async function loadGcHistory(){
+    const box = document.getElementById("gc-history-list");
+    box.innerHTML = '<div class="gc-empty">Loading...</div>';
+    try{
+        const r = await fetch("/api/admin/coupons");
+        const d = await r.json();
+        const list = d.ok ? (d.coupons || []) : [];
+        if(!list.length){ box.innerHTML = '<div class="gc-empty">No coupons generated yet</div>'; return; }
+        box.innerHTML = list.map(c => {
+            const used = Boolean(c.used_by);
+            const badge = used
+                ? '<span class="gc-badge expired">EXPIRED</span>'
+                : '<span class="gc-badge active">ACTIVE</span>';
+            const who = used
+                ? `<div class="gc-who">Redeemed by <b>${esc(c.used_by)}</b></div>`
+                : '<div class="gc-who muted">Not redeemed yet</div>';
+            return `<div class="gc-item">
+                <div class="gc-top"><span class="gc-code">${esc(c.code)}</span>${badge}</div>
+                <div class="gc-meta"><span><b>${c.credits}</b> credits</span>${who}</div>
+            </div>`;
+        }).join("");
+    }catch(e){ box.innerHTML = '<div class="gc-empty">Failed to load</div>'; }
+}
 </script>
 
 <!-- ===== Admin Extra Features ===== -->
