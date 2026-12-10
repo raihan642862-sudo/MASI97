@@ -95,7 +95,7 @@ os.makedirs(TEAMS_DIR, exist_ok=True)
 os.makedirs(TEMPLATES_DIR, exist_ok=True)
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
-TOKEN_CACHE_TTL = 21600
+TOKEN_CACHE_TTL = 1200
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "SENKU")
 
 # Battle Royale Configuration (Strictly BR Mode)
@@ -2697,7 +2697,7 @@ async def api_register(request):
     users[u] = {
         "password": _hash_password(p),
         "is_admin": False,
-        "credits": 20,
+        "credits": 0,
         "guilds": [],
         "created": time.time(),
     }
