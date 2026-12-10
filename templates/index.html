@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#110e1b">
+<meta name="theme-color" content="#000000">
 <title>SENKU GLORY • Live Indexer & Control Center</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
@@ -13,13 +13,13 @@
   --bg:#110e1b;--s1:#1a1628;--s2:#221d34;--s3:#2c2642;
   --line:rgba(214,205,255,.11);--line2:rgba(214,205,255,.2);
   --text:#f3f0fb;--dim:#b3acc9;--muted:#7e7798;
-  --gold:#ff8a3d;--fire2:#ffb36b;--green:#7ef0b1;--cyan:#6fe3ff;--amber:#ffd166;--red:#ff6b7f;
+  --gold:#dc2626;--fire2:#ef4444;--green:#7ef0b1;--cyan:#3b82f6;--amber:#f87171;--red:#ff6b7f;
   --head:'Bricolage Grotesque',Inter,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;--r-m:14px;--r-l:22px
 }
 *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 html{color-scheme:dark}
 body{min-height:100vh;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;
-  background-image:radial-gradient(60rem 30rem at 85% -10%,rgba(255,138,61,.12),transparent 60%),radial-gradient(50rem 30rem at -10% 100%,rgba(111,227,255,.08),transparent 60%);background-attachment:fixed}
+  background-image:radial-gradient(60rem 30rem at 85% -10%,rgba(220,38,38,.12),transparent 60%),radial-gradient(50rem 30rem at -10% 100%,rgba(59,130,246,.08),transparent 60%);background-attachment:fixed}
 button,input,a{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -40,7 +40,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 14px;border-radius:11px;background:var(--s2);border:1px solid var(--line2);font-size:12.5px;font-weight:600;text-decoration:none;transition:.15s}
 .btn:hover{background:var(--s3);border-color:var(--gold)}
-.btn.primary{background:linear-gradient(120deg,var(--gold),#ff6b4a);color:#1b0d05;border:0;font-weight:800}
+.btn.primary{background:linear-gradient(120deg,var(--gold),#b91c1c);color:#1b0d05;border:0;font-weight:800}
 .btn.danger{color:var(--red);border-color:rgba(255,107,127,.3);background:rgba(255,107,127,.08)}
 .btn.small{padding:7px 11px;font-size:11.5px;border-radius:9px}
 
@@ -112,7 +112,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .acc-sub{font:600 11px var(--mono);color:var(--fire2);margin-top:3px}
 .acc-id{font-size:11.5px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;background:rgba(126,240,177,.12);color:var(--green);border:1px solid rgba(126,240,177,.3);font-size:11px;font-weight:700;white-space:nowrap}
-.pill.match{background:rgba(111,227,255,.12);color:var(--cyan);border-color:rgba(111,227,255,.35)}
+.pill.match{background:rgba(59,130,246,.12);color:var(--cyan);border-color:rgba(59,130,246,.35)}
 .pill.warn{background:rgba(255,209,102,.12);color:var(--amber);border-color:rgba(255,209,102,.32)}
 .pill.off{background:rgba(255,107,127,.12);color:var(--red);border-color:rgba(255,107,127,.32)}
 .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
@@ -137,7 +137,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .field{display:grid;gap:7px;margin:12px 0}
 .field label{font-size:12px;color:var(--dim);font-weight:600}
 .field input{width:100%;height:46px;padding:0 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line2);color:var(--text);outline:none;font-size:16px}
-.field input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,138,61,.16)}
+.field input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(220,38,38,.16)}
 .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .toasts{position:fixed;top:72px;right:14px;left:14px;z-index:90;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 .toast{pointer-events:auto;padding:12px 16px;border-radius:12px;background:var(--s3);border:1px solid var(--line2);border-left:4px solid var(--cyan);font-size:13px;font-weight:600;box-shadow:0 14px 34px rgba(0,0,0,.45);animation:in .25s}
@@ -177,6 +177,39 @@ table{display:block;overflow-x:auto;max-width:100%}
   .card{padding:14px!important}
   .modal,.notice-modal{width:calc(100% - 24px)!important;max-width:100%!important}
 }
+</style>
+
+<style id="senku-theme">
+/* Theme: black background, white text, red accents, blue buttons */
+:root{
+  --bg:#000;--s1:#0a0a0a;--s2:#121212;--s3:#1c1c1c;
+  --ln:rgba(255,255,255,.12);--ln2:rgba(255,255,255,.22);
+  --line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.22);
+  --tx:#fff;--text:#fff;--dim:#d4d4d4;--mut:#8a8a8a;--muted:#8a8a8a;
+  --fire:#dc2626;--fire2:#ef4444;--gold:#dc2626;--gold2:#ef4444;--gold-light:#ef4444;
+  --red:#ef4444;--err:#ef4444;--ice:#3b82f6;--cyan:#3b82f6;--blue:#2563eb;
+}
+html,body{background:#000!important;background-image:none!important;color:#fff!important}
+body:before,body:after{background:none!important;animation:none!important}
+.card,.panel,.stat,.stat-box,.buy-banner,.topbar,.top,.nav,.login-card,.admin-nav,.row,.toast,.avatar-menu,.info,.tabs,.grid .card{
+  background-color:#0a0a0a!important;background-image:none!important;border-color:rgba(255,255,255,.14)!important}
+.topbar,.top{background-color:#000!important}
+a{color:#fff}
+
+/* Blue buttons */
+.btn.primary,.btn-gold,.lg-btn,.nav-btn.active,.notice-btn,.squad-download-btn,.add-bot-btn,
+.jxe-pop-btn.ok,.launch-btn:not(.insufficient),.tab.active,.tabs .tab.active,
+form .btn#submit-btn,#submit-btn,.btn-restart,.btn-squad,.btn#submit-btn{
+  background:linear-gradient(135deg,#2563eb,#1d4ed8)!important;color:#fff!important;
+  border-color:transparent!important;box-shadow:0 8px 24px rgba(37,99,235,.35)!important}
+.btn:hover:not(:disabled),.lg-btn:hover,.notice-btn:hover,.add-bot-btn:hover{background:linear-gradient(135deg,#3b82f6,#2563eb)!important}
+
+/* Red accents */
+.tb-brand span,.brand h1 span,.tb-name span,.tb-pill i,.card-ic,.bb-ic,.intro-kicker{color:#ef4444!important}
+.card-ic,.bb-ic{background:rgba(220,38,38,.16)!important}
+.bb-ic{background:#dc2626!important;color:#fff!important}
+.buy-banner,.pro-badge{border-color:rgba(220,38,38,.45)!important}
+.live-pill{background:rgba(220,38,38,.12)!important;border-color:rgba(220,38,38,.4)!important;color:#f87171!important}
 </style>
 </head>
 <body>
@@ -449,20 +482,20 @@ function renderWeeklyChart(cInfo, fallbackGain, totalMatchesAll){
     </div>
     <div class="cbars">
       <div class="cbar-row"><span class="lbl">Started was</span><div class="cbar-track"><div class="cbar-fill" style="width:${pInit}%;background:linear-gradient(90deg,#3a3256,#5b507f)"></div></div><span class="val">${initW.toLocaleString()}</span></div>
-      <div class="cbar-row"><span class="lbl">Current weekly</span><div class="cbar-track"><div class="cbar-fill" style="width:${pNow}%;background:linear-gradient(90deg,#ff8a3d,#ffb36b)"></div></div><span class="val">${shownNow.toLocaleString()}</span></div>
+      <div class="cbar-row"><span class="lbl">Current weekly</span><div class="cbar-track"><div class="cbar-fill" style="width:${pNow}%;background:linear-gradient(90deg,#dc2626,#ef4444)"></div></div><span class="val">${shownNow.toLocaleString()}</span></div>
       <div class="cbar-row"><span class="lbl">+Weekly gain</span><div class="cbar-track"><div class="cbar-fill" style="width:${pGain}%;background:linear-gradient(90deg,#2fb67a,#7ef0b1)"></div></div><span class="val" style="color:var(--green)">+${shownGain.toLocaleString()}</span></div>
     </div>
     <div class="chart-svg-box">
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
         <defs>
           <linearGradient id="idx-glory-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#6fe3ff" stop-opacity="0.3"/>
-            <stop offset="100%" stop-color="#6fe3ff" stop-opacity="0.01"/>
+            <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.01"/>
           </linearGradient>
         </defs>
         <path d="${area}" fill="url(#idx-glory-grad)"/>
-        <path d="${line}" fill="none" stroke="#6fe3ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="${coords[coords.length-1][0]}" cy="${coords[coords.length-1][1]}" r="4.2" fill="#ff8a3d"/>
+        <path d="${line}" fill="none" stroke="#3b82f6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="${coords[coords.length-1][0]}" cy="${coords[coords.length-1][1]}" r="4.2" fill="#dc2626"/>
       </svg>
       <div class="chart-foot">
         <span>${esc(ptsArr[0].t || "Start")} (${minV.toLocaleString()})</span>
