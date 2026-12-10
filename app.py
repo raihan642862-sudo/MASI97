@@ -96,7 +96,8 @@ os.makedirs(TEMPLATES_DIR, exist_ok=True)
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
 TOKEN_CACHE_TTL = 1200
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "SENKU")
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "senkucodex")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "SENKU90")
 
 # Battle Royale Configuration (Strictly BR Mode)
 BR_MODE_ID = 1
@@ -3577,8 +3578,10 @@ async def api_clan_reset_baseline(request):
 async def api_admin_login(request):
     try:
         body = await request.json()
-        if str(body.get("password", "")) != ADMIN_PASSWORD:
-            return aiohttp.web.json_response({"ok": False, "error": "Incorrect admin password"})
+        u_in = str(body.get("username", "")).strip().lower()
+        p_in = str(body.get("password", ""))
+        if u_in != ADMIN_USERNAME.lower() or p_in != ADMIN_PASSWORD:
+            return aiohttp.web.json_response({"ok": False, "error": "Invalid admin username or password"})
         token = _make_session_token()
         _sessions[token] = {"username": "__admin__", "is_admin": True, "created": time.time()}
         resp = aiohttp.web.json_response({"ok": True})
