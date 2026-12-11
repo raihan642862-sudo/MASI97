@@ -15,12 +15,12 @@ Is folder ko GitHub repo bana kar push karein.
 - New > Blueprint (render.yaml use hoga) YA New > Web Service
 - Build: pip install -r requirements.txt
 - Start: python app.py
-- Environment: ADMIN_USERNAME aur ADMIN_PASSWORD set karein (defaults: senkucodex / SENKU90). Agar Render par purani ADMIN_PASSWORD set hai to usay zaroor update karein
+- Environment: ADMIN_PASSWORD set karein (default SENKU hai agar set na ho)
 - Persistent disk: DATA_DIR=/var/data (render.yaml mein disk set hai; disk ke liye paid plan chahiye)
 
 ## 4. Check
 - https://<your-service>.onrender.com/ khulna chahiye
-- Admin login: username = ADMIN_USERNAME (default senkucodex), password = ADMIN_PASSWORD (default SENKU90)
+- Admin login: username admin, password = ADMIN_PASSWORD
 
 ## Notes
 - Render har port ko PORT env se deta hai; app wahi use karta hai.
